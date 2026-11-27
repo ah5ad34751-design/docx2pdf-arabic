@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة تحويل كتب الوورد إلى PDF مطبعي — بخط أميري</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1c1917; --accent:#0f766e; --accent-dark:#115e59;
+    --paper:#faf8f3; --card:#ffffff; --line:#e7e0d4;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{
+    font-family:'Amiri', serif; background:var(--paper); color:var(--ink);
+    line-height:2; padding:0 16px;
+  }
+  .wrap{max-width:860px; margin:0 auto}
+  header{
+    text-align:center; padding:56px 0 40px;
+    border-bottom:1px solid var(--line);
+  }
+  header h1{font-size:2.5rem; font-weight:700; line-height:1.6}
+  header p{font-size:1.25rem; color:#57534e; margin-top:8px}
+  .ornament{
+    width:140px; height:2px; background:var(--accent);
+    margin:22px auto 0; border-radius:2px; opacity:.85;
+  }
+  .cta{ text-align:center; padding:44px 0 10px }
+  .btn{
+    display:inline-block; text-decoration:none; font-weight:700;
+    font-size:1.3rem; color:#fff; background:var(--accent);
+    padding:14px 46px; border-radius:12px; margin:6px 8px;
+    box-shadow:0 3px 10px rgba(15,118,110,.28); transition:.18s;
+  }
+  .btn:hover{background:var(--accent-dark); transform:translateY(-2px)}
+  .btn.ghost{
+    background:transparent; color:var(--accent);
+    border:2px solid var(--accent); box-shadow:none; font-size:1.05rem;
+    padding:11px 30px;
+  }
+  .btn.ghost:hover{background:var(--accent); color:#fff}
+  .note{color:#78716c; font-size:.95rem; margin-top:10px}
+  section{padding:34px 0}
+  h2{
+    font-size:1.6rem; font-weight:700; color:var(--accent-dark);
+    margin-bottom:14px; padding-inline-start:14px;
+    border-inline-start:4px solid var(--accent);
+  }
+  .card{
+    background:var(--card); border:1px solid var(--line);
+    border-radius:14px; padding:22px 26px; margin-bottom:14px;
+  }
+  ul{list-style:none}
+  ul li{padding-inline-start:30px; position:relative; margin-bottom:4px}
+  ul li::before{
+    content:"◆"; position:absolute; inset-inline-start:4px;
+    color:var(--accent); font-size:.7rem; top:10px;
+  }
+  code, pre{
+    font-family:"Courier New", monospace; direction:ltr;
+    background:#f0ece2; border-radius:8px;
+  }
+  code{padding:2px 8px; font-size:.95rem}
+  pre{padding:14px 18px; overflow-x:auto; margin:10px 0; font-size:.95rem}
+  table{width:100%; border-collapse:collapse; background:var(--card);
+        border-radius:12px; overflow:hidden}
+  th,td{border:1px solid var(--line); padding:10px 14px; text-align:right}
+  th{background:#f0ece2; font-weight:700}
+  .shots{display:flex; gap:14px; flex-wrap:wrap; justify-content:center}
+  .shots img{
+    width:calc(50% - 8px); min-width:280px; border:1px solid var(--line);
+    border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,.08);
+  }
+  .steps{list-style:none; counter-reset:s}
+  .steps li{
+    padding-inline-start:44px; position:relative; margin-bottom:12px;
+  }
+  .steps li::before{
+    counter-increment:s; content:counter(s);
+    position:absolute; inset-inline-start:0; top:8px;
+    width:28px; height:28px; border-radius:50%;
+    background:var(--accent); color:#fff; font-size:1rem;
+    display:flex; align-items:center; justify-content:center;
+  }
+  footer{
+    text-align:center; color:#a8a29e; font-size:.95rem;
+    padding:30px 0 44px; border-top:1px solid var(--line); margin-top:20px;
+  }
+  footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>أداة تحويل كتب الوورد إلى PDF مطبعي</h1>
+  <p>خط أميري النسخي • عناوين مميزة • حواشٍ تلقائية أسفل الصفحة • جاهز للطباعة</p>
+  <div class="ornament"></div>
+</header>
+
+<div class="cta">
+  <a class="btn" href="https://github.com/ah5ad34751-design/docx2pdf-arabic/archive/refs/heads/main.zip">⬇ تحميل الأداة (ZIP)</a>
+  <br>
+  <a class="btn ghost" href="https://raw.githubusercontent.com/ah5ad34751-design/docx2pdf-arabic/main/docx2pdf_arabic.py">تحميل ملف الأداة وحده</a>
+  <p class="note">تنزّل وتشغّل على جهازك — مجانية بالكامل وبدون تسجيل</p>
+</div>
+
+<section>
+  <h2>ماذا تفعل؟</h2>
+  <div class="card">
+    <ul>
+      <li>تأخذ ملف وورد عربي (.docx) وتخرجه كتاب PDF مقاس A4 جاهزاً للطباعة.</li>
+      <li>خط <b>أميري</b> النسخي الواضح، بتباعد أسطر مريح، والمتن مضبوط الأطراف كالكتب المطبوعة.</li>
+      <li>عنوان الكتاب موسّطاً كبيراً، والعناوين الرئيسية والفرعية مميزة الأحجام والأوزان.</li>
+      <li><b>الحواشي المضمنة تلقائياً</b>: ما تكتبه في المتن بصيغة (١: نص الحاشية) يُنقل أسفل الصفحة نفسها برقم مرفوع وفاصل مطبعي.</li>
+      <li>ترقيم الصفحات بالأرقام العربية-الهندية، ورمز ﷺ وعلامات «...» تظهر صحيحة.</li>
+      <li>في ويندوز: اسحب الكتاب وأفلته — فيخرج الـPDF فوراً.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>الطريقة الأسهل (ويندوز)</h2>
+  <div class="card">
+    <ol class="steps">
+      <li>ثبّت بايثون من <a href="https://www.python.org/downloads/">python.org</a> وعلّم «Add python.exe to PATH».</li>
+      <li>افتح سطر الأوامر (cmd) واكتب: <code>pip install python-docx arabic-reshaper python-bidi reportlab lxml</code></li>
+      <li>اسحب ملف الوورد وأفلته فوق <code>drag-and-drop.bat</code> الموجود في الحزمة.</li>
+      <li>يظهر الـPDF بجوار ملف الوورد — جاهز للطباعة. خط أميري يُنزَّل تلقائياً أول مرة.</li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <h2>الاستخدام بسطر الأوامر (ويندوز / ماك / لينكس)</h2>
+  <div class="card">
+    <pre>python docx2pdf_arabic.py "اسم الكتاب.docx"</pre>
+    <p>يخرج <code>اسم الكتاب.pdf</code> بجوار الملف.</p>
+  </div>
+</section>
+
+<section>
+  <h2>عينة من النتيجة</h2>
+  <div class="shots">
+    <img src="preview-cover.png" alt="معاينة: صفحة العنوان">
+    <img src="preview-page.png" alt="معاينة: صفحة داخلية">
+  </div>
+</section>
+
+<section>
+  <h2>أنماط العناوين في الوورد</h2>
+  <table>
+    <tr><th>في ملف الوورد</th><th>في الـPDF الناتج</th></tr>
+    <tr><td>Cover Title</td><td>عنوان الكتاب — موسّط كبير عريض</td></tr>
+    <tr><td>Heading 1</td><td>عنوان رئيسي موسّط مع فاصل زخرفي</td></tr>
+    <tr><td>Heading 2</td><td>عنوان فرعي عريض يمين الصفحة</td></tr>
+    <tr><td>Run-in Head</td><td>عنوان ثالث أصغر</td></tr>
+    <tr><td>Normal</td><td>متن مضبوط الأطراف</td></tr>
+    <tr><td>فقرة تبدأ بـ ●</td><td>قائمة بنقطة وترصيف معلّق</td></tr>
+  </table>
+</section>
+
+<footer>
+  <p>مفتوحة المصدر — <a href="https://github.com/ah5ad34751-design/docx2pdf-arabic">المستودع على GitHub</a> • خط أميري برخصة SIL OFL</p>
+</footer>
+
+</div>
+</body>
+</html>

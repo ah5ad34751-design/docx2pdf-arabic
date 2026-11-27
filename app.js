@@ -393,7 +393,9 @@ function ensureDocCss() {
   const st = document.createElement("style");
   st.id = "paged-doc-css";
   st.textContent = [
-    "#pages .pagedjs_page .pagedjs_margin-top-center { grid-column: 1 / -1; align-items: flex-end; padding-bottom: 6pt; }",
+    "#pages .pagedjs_page .pagedjs_margin-top-center,",
+    "#pages .pagedjs_page .pagedjs_margin-bottom-center { visibility: visible !important; }",
+    "#pages .pagedjs_page .pagedjs_margin-top-center { grid-column: 1 / -1; grid-row: 1; align-items: flex-end; padding-bottom: 6pt; }",
     "#pages .pagedjs_page.pagedjs_frontpage_page .pagedjs_margin-top-center,",
     "#pages .pagedjs_page.pagedjs_frontpage_page .pagedjs_margin-bottom-center { display: none !important; }",
     "#pages .pagedjs_page.chapter-first .pagedjs_margin-top-center { display: none !important; }",

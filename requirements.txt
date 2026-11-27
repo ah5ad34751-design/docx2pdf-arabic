@@ -1,0 +1,5 @@
+python-docx
+arabic-reshaper
+python-bidi
+reportlab
+lxml

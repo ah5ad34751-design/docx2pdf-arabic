@@ -37,6 +37,7 @@ const BOOK_CSS = `
   line-height: 1.76;
   margin: 22pt 0 10pt;
   break-after: avoid;
+  break-inside: avoid;
 }
 .book .h1::after {
   content: "";
@@ -53,6 +54,7 @@ const BOOK_CSS = `
   line-height: 1.69;
   margin: 15pt 0 8pt;
   break-after: avoid;
+  break-inside: avoid;
 }
 
 .book .h3 {
@@ -62,6 +64,20 @@ const BOOK_CSS = `
   line-height: 1.71;
   margin: 11pt 0 6pt;
   break-after: avoid;
+  break-inside: avoid;
+}
+
+.book .title,
+.book .subtitle {
+  break-inside: avoid;
+}
+
+.book.chapters-newpage .h1 {
+  break-before: page;
+}
+
+.book.chapters-newpage .h1:first-child {
+  break-before: auto;
 }
 
 .book .p, .book .li {
@@ -77,6 +93,7 @@ const BOOK_CSS = `
   margin-bottom: 5pt;
   padding-inline-start: 16pt;
   text-indent: -16pt;
+  break-inside: avoid;
 }
 
 .book .fn {
@@ -191,6 +208,166 @@ function updatePaperInfo() {
 }
 
 let printSizeEl = null;
+
+function optChecked(id) {
+  if (typeof document === "undefined" || !document.getElementById) return false;
+  const el = document.getElementById(id);
+  return !!(el && el.checked);
+}
+
+function lineBoxes(el, endX) {
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  const rects = Array.from(r.getClientRects());
+  const fit = [];
+  const over = [];
+  for (const rect of rects) {
+    if (rect.width <= 0 || rect.height <= 0) continue;
+    const t = Math.round(rect.top);
+    const arr = rect.left >= endX ? over : fit;
+    if (!arr.length || Math.abs(arr[arr.length - 1] - t) > 3) arr.push(t);
+  }
+  return { fit, over };
+}
+
+function lineStartOffset(el, top, endX) {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walker.nextNode())) {
+    const len = n.textContent.length;
+    if (!len || !n.textContent.trim()) continue;
+    const r = document.createRange();
+    r.selectNodeContents(n);
+    const rects = Array.from(r.getClientRects());
+    if (!rects.some((rect) => rect.height > 0 && rect.left < endX && Math.abs(Math.round(rect.top) - top) <= 3)) continue;
+    let lo = 0;
+    let hi = len - 1;
+    let ans = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const cr = document.createRange();
+      cr.setStart(n, mid);
+      cr.setEnd(n, Math.min(len, mid + 1));
+      const b = cr.getBoundingClientRect();
+      const t = b.height > 0 ? Math.round(b.top) : -9999;
+      if (t > top - 3) {
+        ans = mid;
+        hi = mid - 1;
+      } else {
+        lo = mid + 1;
+      }
+    }
+    if (ans >= 0) return { node: n, offset: ans };
+  }
+  return null;
+}
+
+class BookBreaks {
+  constructor(chunker, polisher, caller) {
+    if (chunker && chunker.hooks && chunker.hooks.onOverflow) {
+      chunker.hooks.onOverflow.register(this.onOverflow.bind(this));
+    }
+  }
+
+  onOverflow(overflow, rendered, bounds, layout) {
+    if (!overflow || !overflow.startContainer) return undefined;
+    const vEnd = Math.round(bounds.bottom);
+    const endX = Math.round(bounds.right + ((layout && layout.gap) || 0));
+    let startEl = overflow.startContainer;
+    const fromText = startEl.nodeType === 3;
+    if (fromText) startEl = startEl.parentElement;
+    if (!startEl || !startEl.closest) return undefined;
+    if (startEl.closest(".pagedjs_footnote_area")) return undefined;
+
+    let block = startEl.closest(".p, .li, .h1, .h2, .h3");
+    if (!block && !fromText && startEl.nodeType === 1) {
+      const t = startEl.childNodes[overflow.startOffset];
+      if (t && t.closest) block = t.closest(".p, .li, .h1, .h2, .h3");
+    }
+    if (!block) return undefined;
+
+    const isHead = (el) =>
+      el.classList.contains("h1") || el.classList.contains("h2") || el.classList.contains("h3");
+
+    const rangeFrom = (startNode) => {
+      const r = document.createRange();
+      r.selectNode(startNode);
+      r.setEndAfter(rendered.lastChild);
+      return r;
+    };
+
+    const chainStart = () => {
+      let start = null;
+      let cur = block;
+      while (cur) {
+        const prev = cur.previousElementSibling;
+        if (prev && isHead(prev)) {
+          start = prev;
+          cur = prev;
+        } else {
+          break;
+        }
+      }
+      return start;
+    };
+
+    const straddlePrev = () => {
+      const prev = block.previousElementSibling;
+      if (!prev) return null;
+      const avoid = prev.classList.contains("li") || isHead(prev) ||
+        window.getComputedStyle(prev).breakInside === "avoid";
+      if (!avoid) return null;
+      const pr = prev.getBoundingClientRect();
+      if (Math.round(pr.top) < vEnd && Math.round(pr.bottom) > vEnd) {
+        return rangeFrom(prev);
+      }
+      return null;
+    };
+
+    const moveWhole = () => {
+      const cs = chainStart();
+      if (cs) return rangeFrom(cs);
+      if (!block.previousElementSibling) return null;
+      return rangeFrom(block);
+    };
+
+    if (block.classList.contains("li")) {
+      return undefined;
+    }
+
+    if (!fromText) {
+      const cs = chainStart();
+      if (cs) return rangeFrom(cs);
+      const sp = straddlePrev();
+      return sp || undefined;
+    }
+
+    const lines = lineBoxes(block, endX);
+    const above = lines.fit;
+    const below = lines.over;
+    if (below.length <= 0) return undefined;
+    if (above.length < 2) { const mw = moveWhole(); return mw || undefined; }
+    if (below.length === 1) {
+      if (above.length - 1 < 2) { const mw = moveWhole(); return mw || undefined; }
+      const pos = lineStartOffset(block, above[above.length - 1], endX);
+      if (pos) {
+        const r = document.createRange();
+        r.setStart(pos.node, pos.offset);
+        r.setEndAfter(rendered.lastChild);
+        return r;
+      }
+    }
+    return undefined;
+  }
+}
+
+let bookBreaksRegistered = false;
+
+function registerBookBreaks() {
+  if (bookBreaksRegistered || typeof window === "undefined" || !window.PagedPolyfill) return;
+  bookBreaksRegistered = true;
+  window.PagedPolyfill.registerHandlers(BookBreaks);
+}
 
 function setPrintSize(wmm, hmm) {
   if (!printSizeEl) {
@@ -448,9 +625,12 @@ const KIND_CLASS = {
 };
 
 function buildBookHtml(items, store) {
-  const out = ['<div class="book" lang="ar">'];
+  const newPage = optChecked("opt-chapter-page");
+  const hindi = optChecked("opt-hindi-digits");
+  const out = ['<div class="book' + (newPage ? " chapters-newpage" : "") + '" lang="ar">'];
   for (const it of items) {
-    const body = injectFootnotes(it.text, it.ids, store);
+    let body = injectFootnotes(it.text, it.ids, store);
+    if (hindi) body = body.replace(/[0-9]/g, (d) => AR_DIGITS[+d]);
     out.push(
       "<" + KIND_TAG[it.kind] + ' class="' + KIND_CLASS[it.kind] + '">' +
         body + "</" + KIND_TAG[it.kind] + ">"
@@ -490,6 +670,15 @@ function resetPagedState() {
       try { p.polisher.destroy(); } catch (e) { /* لا شيء لتنظيفه */ }
     }
   }
+}
+
+let renderChain = Promise.resolve();
+
+function scheduleRender() {
+  renderChain = renderChain
+    .then(() => renderBook())
+    .catch((e) => console.error(e));
+  return renderChain;
 }
 
 async function renderBook() {
@@ -559,7 +748,7 @@ async function convertFile(file) {
     lastStore = store;
     lastFileBase = file.name.replace(/\.docx$/i, "");
     document.getElementById("fname").textContent = "الملف: " + file.name;
-    await renderBook();
+    await scheduleRender();
     status.className = "no-print";
     status.textContent = "";
   } catch (err) {
@@ -572,6 +761,7 @@ async function convertFile(file) {
 
 function init() {
   if (typeof document === "undefined") return;
+  registerBookBreaks();
 
   const dropzone = document.getElementById("dropzone");
   const fileInput = document.getElementById("file-input");
@@ -609,21 +799,21 @@ function init() {
     fileInput.value = "";
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
-  for (const id of ["opt-size", "opt-lead"]) {
+  for (const id of ["opt-size", "opt-lead", "opt-chapter-page", "opt-hindi-digits"]) {
     document.getElementById(id).addEventListener("change", () => {
-      if (lastItems) renderBook();
+      if (lastItems) scheduleRender();
     });
   }
   document.getElementById("opt-paper").addEventListener("change", () => {
     document.getElementById("paper-custom").hidden =
       document.getElementById("opt-paper").value !== "custom";
     updatePaperInfo();
-    if (lastItems) renderBook();
+    if (lastItems) scheduleRender();
   });
   for (const id of ["opt-paper-w", "opt-paper-h", "opt-m-inner", "opt-m-outer", "opt-m-top", "opt-m-bottom"]) {
     document.getElementById(id).addEventListener("change", () => {
       updatePaperInfo();
-      if (lastItems) renderBook();
+      if (lastItems) scheduleRender();
     });
   }
   updatePaperInfo();

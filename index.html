@@ -82,6 +82,14 @@ main { max-width: 1000px; margin: 0 auto; padding: 18px 14px 60px; }
   margin-top: 14px;
 }
 .options label { font-size: 14.5px; font-weight: bold; }
+.options label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-weight: normal;
+  font-size: 14px;
+}
+.options label.check input { width: 16px; height: 16px; accent-color: var(--accent); }
 .options select {
   font-family: "Amiri", serif;
   font-size: 14.5px;
@@ -260,6 +268,8 @@ details.help code {
           <option value="1">100٪</option>
         </select>
       </label>
+      <label class="check"><input type="checkbox" id="opt-chapter-page"> كل باب في صفحة جديدة</label>
+      <label class="check"><input type="checkbox" id="opt-hindi-digits"> أرقام هندية في المتن (١٩٠٧)</label>
     </div>
 
     <fieldset class="page-settings">

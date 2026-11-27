@@ -1,171 +1,237 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>أداة تحويل كتب الوورد إلى PDF مطبعي — بخط أميري</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>محوّل كتب الوورد إلى PDF مطبعي</title>
 <style>
-  :root{
-    --ink:#1c1917; --accent:#0f766e; --accent-dark:#115e59;
-    --paper:#faf8f3; --card:#ffffff; --line:#e7e0d4;
+@font-face {
+  font-family: "Amiri";
+  src: url("fonts/Amiri-Regular.woff2") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Amiri";
+  src: url("fonts/Amiri-Bold.woff2") format("woff2");
+  font-weight: bold;
+  font-style: normal;
+}
+
+:root {
+  --ink: #2b2118;
+  --accent: #14634a;
+  --accent-dark: #0d4a37;
+  --gold: #b98a2f;
+  --paper: #faf6ee;
+  --card: #ffffff;
+  --line: #e4dbc8;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Amiri", serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+header {
+  background: linear-gradient(135deg, var(--accent-dark), var(--accent));
+  color: #fff;
+  padding: 22px 16px 18px;
+  text-align: center;
+}
+header h1 { margin: 0; font-size: 28px; font-weight: bold; }
+header p { margin: 6px 0 0; font-size: 15px; opacity: .85; }
+
+main { max-width: 1000px; margin: 0 auto; padding: 18px 14px 60px; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px;
+  margin: 0 auto 16px;
+  box-shadow: 0 1px 4px rgba(43, 33, 24, .06);
+}
+
+#dropzone {
+  border: 2px dashed var(--gold);
+  border-radius: 12px;
+  background: #fffdf7;
+  padding: 34px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+#dropzone:hover, #dropzone.drag {
+  background: #fdf4e0;
+  border-color: var(--accent);
+}
+#dropzone .big { font-size: 20px; font-weight: bold; }
+#dropzone .small { font-size: 13.5px; color: #7a6f5c; margin-top: 6px; }
+#dropzone .fname { font-size: 15px; color: var(--accent-dark); margin-top: 8px; font-weight: bold; }
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  justify-content: center;
+  margin-top: 14px;
+}
+.options label { font-size: 14.5px; font-weight: bold; }
+.options select {
+  font-family: "Amiri", serif;
+  font-size: 14.5px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+}
+
+#status {
+  text-align: center;
+  font-size: 16px;
+  min-height: 24px;
+  margin: 0 0 14px;
+}
+#status.error { color: #a02020; font-weight: bold; }
+#status .spinner {
+  display: inline-block;
+  width: 14px; height: 14px;
+  border: 2.5px solid var(--gold);
+  border-top-color: transparent;
+  border-radius: 50%;
+  vertical-align: -2px;
+  margin-inline-end: 8px;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+#toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+button {
+  font-family: "Amiri", serif;
+  font-size: 17px;
+  font-weight: bold;
+  padding: 9px 22px;
+  border-radius: 10px;
+  border: 1px solid var(--accent-dark);
+  cursor: pointer;
+}
+#btn-print { background: var(--accent); color: #fff; }
+#btn-print:hover { background: var(--accent-dark); }
+#btn-new { background: #fff; color: var(--accent-dark); }
+#btn-new:hover { background: #eef5f2; }
+#pagecount { font-size: 15px; color: #6d6252; }
+
+#pages { min-height: 200px; }
+#pages .pagedjs_page {
+  margin: 0 auto 16px;
+  box-shadow: 0 2px 10px rgba(43, 33, 24, .16);
+}
+
+details.help { font-size: 14.5px; line-height: 1.9; }
+details.help summary {
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 16px;
+  color: var(--accent-dark);
+}
+details.help code {
+  background: #f4eddd;
+  border-radius: 5px;
+  padding: 1px 7px;
+  font-size: 14px;
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+  main { max-width: none; padding: 0; }
+  #pages { min-height: 0; zoom: 1 !important; }
+  #pages .pagedjs_page {
+    margin: 0;
+    box-shadow: none;
+    break-after: page;
   }
-  *{box-sizing:border-box; margin:0; padding:0}
-  body{
-    font-family:'Amiri', serif; background:var(--paper); color:var(--ink);
-    line-height:2; padding:0 16px;
-  }
-  .wrap{max-width:860px; margin:0 auto}
-  header{
-    text-align:center; padding:56px 0 40px;
-    border-bottom:1px solid var(--line);
-  }
-  header h1{font-size:2.5rem; font-weight:700; line-height:1.6}
-  header p{font-size:1.25rem; color:#57534e; margin-top:8px}
-  .ornament{
-    width:140px; height:2px; background:var(--accent);
-    margin:22px auto 0; border-radius:2px; opacity:.85;
-  }
-  .cta{ text-align:center; padding:44px 0 10px }
-  .btn{
-    display:inline-block; text-decoration:none; font-weight:700;
-    font-size:1.3rem; color:#fff; background:var(--accent);
-    padding:14px 46px; border-radius:12px; margin:6px 8px;
-    box-shadow:0 3px 10px rgba(15,118,110,.28); transition:.18s;
-  }
-  .btn:hover{background:var(--accent-dark); transform:translateY(-2px)}
-  .btn.ghost{
-    background:transparent; color:var(--accent);
-    border:2px solid var(--accent); box-shadow:none; font-size:1.05rem;
-    padding:11px 30px;
-  }
-  .btn.ghost:hover{background:var(--accent); color:#fff}
-  .note{color:#78716c; font-size:.95rem; margin-top:10px}
-  section{padding:34px 0}
-  h2{
-    font-size:1.6rem; font-weight:700; color:var(--accent-dark);
-    margin-bottom:14px; padding-inline-start:14px;
-    border-inline-start:4px solid var(--accent);
-  }
-  .card{
-    background:var(--card); border:1px solid var(--line);
-    border-radius:14px; padding:22px 26px; margin-bottom:14px;
-  }
-  ul{list-style:none}
-  ul li{padding-inline-start:30px; position:relative; margin-bottom:4px}
-  ul li::before{
-    content:"◆"; position:absolute; inset-inline-start:4px;
-    color:var(--accent); font-size:.7rem; top:10px;
-  }
-  code, pre{
-    font-family:"Courier New", monospace; direction:ltr;
-    background:#f0ece2; border-radius:8px;
-  }
-  code{padding:2px 8px; font-size:.95rem}
-  pre{padding:14px 18px; overflow-x:auto; margin:10px 0; font-size:.95rem}
-  table{width:100%; border-collapse:collapse; background:var(--card);
-        border-radius:12px; overflow:hidden}
-  th,td{border:1px solid var(--line); padding:10px 14px; text-align:right}
-  th{background:#f0ece2; font-weight:700}
-  .shots{display:flex; gap:14px; flex-wrap:wrap; justify-content:center}
-  .shots img{
-    width:calc(50% - 8px); min-width:280px; border:1px solid var(--line);
-    border-radius:12px; box-shadow:0 4px 16px rgba(0,0,0,.08);
-  }
-  .steps{list-style:none; counter-reset:s}
-  .steps li{
-    padding-inline-start:44px; position:relative; margin-bottom:12px;
-  }
-  .steps li::before{
-    counter-increment:s; content:counter(s);
-    position:absolute; inset-inline-start:0; top:8px;
-    width:28px; height:28px; border-radius:50%;
-    background:var(--accent); color:#fff; font-size:1rem;
-    display:flex; align-items:center; justify-content:center;
-  }
-  footer{
-    text-align:center; color:#a8a29e; font-size:.95rem;
-    padding:30px 0 44px; border-top:1px solid var(--line); margin-top:20px;
-  }
-  footer a{color:var(--accent)}
+  #pages .pagedjs_page:last-child { break-after: auto; }
+}
 </style>
 </head>
 <body>
-<div class="wrap">
 
-<header>
-  <h1>أداة تحويل كتب الوورد إلى PDF مطبعي</h1>
-  <p>خط أميري النسخي • عناوين مميزة • حواشٍ تلقائية أسفل الصفحة • جاهز للطباعة</p>
-  <div class="ornament"></div>
+<header class="no-print">
+  <h1>محوّل كتب الوورد إلى PDF مطبعي</h1>
+  <p>خط أميري جميل · عناوين مميّزة · حواشٍ مستخرجة أسفل الصفحة · جاهز للطباعة</p>
 </header>
 
-<div class="cta">
-  <a class="btn" href="https://github.com/ah5ad34751-design/docx2pdf-arabic/archive/refs/heads/main.zip">⬇ تحميل الأداة (ZIP)</a>
-  <br>
-  <a class="btn ghost" href="https://raw.githubusercontent.com/ah5ad34751-design/docx2pdf-arabic/main/docx2pdf_arabic.py">تحميل ملف الأداة وحده</a>
-  <p class="note">تنزّل وتشغّل على جهازك — مجانية بالكامل وبدون تسجيل</p>
-</div>
+<main>
+  <section class="card no-print" id="uploader">
+    <div id="dropzone">
+      <div class="big">اسحب ملف الوورد إلى هنا، أو انقر لاختيار الملف</div>
+      <div class="small">يُدعم صيغة ‎.docx‎ فقط — كل العمل يتم داخل متصفحك، ولا يُرفع ملفك إلى أي خادم</div>
+      <div class="fname" id="fname"></div>
+    </div>
+    <input type="file" id="file-input" accept=".docx" hidden>
 
-<section>
-  <h2>ماذا تفعل؟</h2>
-  <div class="card">
-    <ul>
-      <li>تأخذ ملف وورد عربي (.docx) وتخرجه كتاب PDF مقاس A4 جاهزاً للطباعة.</li>
-      <li>خط <b>أميري</b> النسخي الواضح، بتباعد أسطر مريح، والمتن مضبوط الأطراف كالكتب المطبوعة.</li>
-      <li>عنوان الكتاب موسّطاً كبيراً، والعناوين الرئيسية والفرعية مميزة الأحجام والأوزان.</li>
-      <li><b>الحواشي المضمنة تلقائياً</b>: ما تكتبه في المتن بصيغة (١: نص الحاشية) يُنقل أسفل الصفحة نفسها برقم مرفوع وفاصل مطبعي.</li>
-      <li>ترقيم الصفحات بالأرقام العربية-الهندية، ورمز ﷺ وعلامات «...» تظهر صحيحة.</li>
-      <li>في ويندوز: اسحب الكتاب وأفلته — فيخرج الـPDF فوراً.</li>
-    </ul>
+    <div class="options">
+      <label>حجم النص
+        <select id="opt-size">
+          <option value="12.5pt">أصغر</option>
+          <option value="13.5pt" selected>عادي</option>
+          <option value="15pt">أكبر</option>
+        </select>
+      </label>
+      <label>تباعد الأسطر
+        <select id="opt-lead">
+          <option value="1">عادي</option>
+          <option value="1.12" selected>مريح</option>
+          <option value="1.25">واسع</option>
+        </select>
+      </label>
+      <label>تكبير المعاينة
+        <select id="opt-zoom">
+          <option value="0.55">55٪</option>
+          <option value="0.7" selected>70٪</option>
+          <option value="0.85">85٪</option>
+          <option value="1">100٪</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <p id="status" class="no-print"></p>
+
+  <div id="toolbar" class="no-print" hidden>
+    <button id="btn-print">حفظ PDF / طباعة</button>
+    <button id="btn-new">كتاب جديد</button>
+    <span id="pagecount"></span>
   </div>
-</section>
 
-<section>
-  <h2>الطريقة الأسهل (ويندوز)</h2>
-  <div class="card">
-    <ol class="steps">
-      <li>ثبّت بايثون من <a href="https://www.python.org/downloads/">python.org</a> وعلّم «Add python.exe to PATH».</li>
-      <li>افتح سطر الأوامر (cmd) واكتب: <code>pip install python-docx arabic-reshaper python-bidi reportlab lxml</code></li>
-      <li>اسحب ملف الوورد وأفلته فوق <code>drag-and-drop.bat</code> الموجود في الحزمة.</li>
-      <li>يظهر الـPDF بجوار ملف الوورد — جاهز للطباعة. خط أميري يُنزَّل تلقائياً أول مرة.</li>
-    </ol>
-  </div>
-</section>
+  <div id="pages"></div>
 
-<section>
-  <h2>الاستخدام بسطر الأوامر (ويندوز / ماك / لينكس)</h2>
-  <div class="card">
-    <pre>python docx2pdf_arabic.py "اسم الكتاب.docx"</pre>
-    <p>يخرج <code>اسم الكتاب.pdf</code> بجوار الملف.</p>
-  </div>
-</section>
+  <details class="help card no-print">
+    <summary>تعليمات ومعلومات</summary>
+    <p><strong>الحفظ بصيغة PDF:</strong> اضغط «حفظ PDF / طباعة»، ثم في نافذة الطباعة اختر الوجهة «حفظ بصيغة PDF»، وورق A4، والهوامش «بلا»، وأوقف رؤوس وتذييلات المتصفح، وفعّل «الرسومات في الخلفية».</p>
+    <p><strong>الخط والتصميم:</strong> يُطبع الكتاب بخط أميري كامل الحركات، مع عناوين رئيسية وفرعية مميزة، وترقيم صفحات بالأرقام العربية-الهندية.</p>
+    <p><strong>الحواشي:</strong> إن كانت الحواشي حقيقية في الوورد (مراجع ← إدراج حاشية سفلية) فستُنقل تلقائيًا أسفل كل صفحة. وإن كتبتَها داخل المتن على الصيغة <code>(1: نص الحاشية)</code> — أي رقم ثم نقطتان ثم النص بين قوسين — فستُستخرج من الكلام وتوضع أسفل الصفحة ويبقى مكانها رقمًا صغيرًا.</p>
+    <p><strong>الخصوصية:</strong> الملف يُعالج بالكامل داخل متصفحك ولا يُرسل إلى أي خادم.</p>
+  </details>
+</main>
 
-<section>
-  <h2>عينة من النتيجة</h2>
-  <div class="shots">
-    <img src="preview-cover.png" alt="معاينة: صفحة العنوان">
-    <img src="preview-page.png" alt="معاينة: صفحة داخلية">
-  </div>
-</section>
-
-<section>
-  <h2>أنماط العناوين في الوورد</h2>
-  <table>
-    <tr><th>في ملف الوورد</th><th>في الـPDF الناتج</th></tr>
-    <tr><td>Cover Title</td><td>عنوان الكتاب — موسّط كبير عريض</td></tr>
-    <tr><td>Heading 1</td><td>عنوان رئيسي موسّط مع فاصل زخرفي</td></tr>
-    <tr><td>Heading 2</td><td>عنوان فرعي عريض يمين الصفحة</td></tr>
-    <tr><td>Run-in Head</td><td>عنوان ثالث أصغر</td></tr>
-    <tr><td>Normal</td><td>متن مضبوط الأطراف</td></tr>
-    <tr><td>فقرة تبدأ بـ ●</td><td>قائمة بنقطة وترصيف معلّق</td></tr>
-  </table>
-</section>
-
-<footer>
-  <p>مفتوحة المصدر — <a href="https://github.com/ah5ad34751-design/docx2pdf-arabic">المستودع على GitHub</a> • خط أميري برخصة SIL OFL</p>
-</footer>
-
-</div>
+<script>window.PagedConfig = { auto: false };</script>
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/paged.polyfill.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

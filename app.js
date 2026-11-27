@@ -94,7 +94,7 @@ const BOOK_CSS = `
   line-height: 0;
 }
 
-.book .fn::footnote-marker {
+.pagedjs_footnote_area .fn::footnote-marker {
   content: counter(footnote-marker, arabic-indic) "\\00A0";
   font-weight: bold;
 }
@@ -381,6 +381,38 @@ function buildBookHtml(items, store) {
   return out.join("\n");
 }
 
+let pagedHookCounts = null;
+
+function pagedHookLists() {
+  const p = window.PagedPolyfill;
+  if (!p) return [];
+  const groups = [p.hooks, p.chunker && p.chunker.hooks, p.polisher && p.polisher.hooks];
+  const lists = [];
+  for (const g of groups) {
+    if (!g) continue;
+    for (const k in g) {
+      const h = g[k];
+      if (h && Array.isArray(h.hooks)) lists.push(h.hooks);
+    }
+  }
+  return lists;
+}
+
+function resetPagedState() {
+  const p = window.PagedPolyfill;
+  if (!p) return;
+  if (pagedHookCounts) {
+    pagedHookLists().forEach((a, i) => {
+      if (i < pagedHookCounts.length && a.length > pagedHookCounts[i]) {
+        a.length = pagedHookCounts[i];
+      }
+    });
+    if (p.polisher && typeof p.polisher.destroy === "function") {
+      try { p.polisher.destroy(); } catch (e) { /* لا شيء لتنظيفه */ }
+    }
+  }
+}
+
 async function renderBook() {
   const status = document.getElementById("status");
   const pages = document.getElementById("pages");
@@ -391,11 +423,11 @@ async function renderBook() {
 
   document.documentElement.style.setProperty("--base", document.getElementById("opt-size").value);
   document.documentElement.style.setProperty("--lh", document.getElementById("opt-lead").value);
-  document.documentElement.style.setProperty("--zoom", document.getElementById("opt-zoom").value);
   document.title = lastFileBase || "كتاب";
 
-  pages.style.zoom = document.getElementById("opt-zoom").value;
-  pages.innerHTML = "";
+  pages.classList.remove("rendered");
+  pages.style.setProperty("--zoom", document.getElementById("opt-zoom").value);
+  resetPagedState();
 
   try {
     await Promise.all([
@@ -409,6 +441,9 @@ async function renderBook() {
   tpl.innerHTML = buildBookHtml(lastItems, lastStore);
 
   const flow = await window.PagedPolyfill.preview(tpl.content, [{ "book.css": BOOK_CSS }], pages);
+
+  pagedHookCounts = pagedHookLists().map((a) => a.length);
+  pages.classList.add("rendered");
 
   const n = flow.pages.length;
   document.getElementById("pagecount").textContent =
@@ -480,7 +515,13 @@ function init() {
   document.getElementById("btn-print").addEventListener("click", () => window.print());
   document.getElementById("btn-new").addEventListener("click", () => {
     document.getElementById("toolbar").hidden = true;
-    document.getElementById("pages").innerHTML = "";
+    const pages = document.getElementById("pages");
+    pages.classList.remove("rendered");
+    if (window.PagedPolyfill && window.PagedPolyfill.chunker) {
+      window.PagedPolyfill.chunker.removePages();
+    } else {
+      pages.innerHTML = "";
+    }
     document.getElementById("fname").textContent = "";
     fileInput.value = "";
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -491,7 +532,7 @@ function init() {
     });
   }
   document.getElementById("opt-zoom").addEventListener("change", (e) => {
-    document.getElementById("pages").style.zoom = e.target.value;
+    document.getElementById("pages").style.setProperty("--zoom", e.target.value);
   });
 }
 

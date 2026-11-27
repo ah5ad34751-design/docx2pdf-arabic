@@ -3768,6 +3768,10 @@
 	    //      item
 	    //       ^
 	    // prev     next
+	    if (item.prev === null && item.next === null && this.head !== item) {
+	        return item;
+	    }
+
 	    this.updateCursors(item, item.prev, item, item.next);
 
 	    if (item.prev !== null) {

@@ -100,13 +100,28 @@ const BOOK_CSS = `
 }
 
 @page {
-  size: A4;
-  margin: 2.4cm 2.6cm 2.5cm 2.2cm;
+  size: /*__PAGE_SIZE__*/148mm 210mm;
+  margin-top: /*__M_TOP__*/2cm;
+  margin-bottom: /*__M_BOTTOM__*/2cm;
   @bottom-center {
     content: counter(page, arabic-indic);
     font-family: "Amiri", serif;
     font-size: 10pt;
   }
+}
+
+@page :right {
+  margin-top: /*__M_TOP__*/2cm;
+  margin-bottom: /*__M_BOTTOM__*/2cm;
+  margin-right: /*__M_INNER__*/2.5cm;
+  margin-left: /*__M_OUTER__*/1.5cm;
+}
+
+@page :left {
+  margin-top: /*__M_TOP__*/2cm;
+  margin-bottom: /*__M_BOTTOM__*/2cm;
+  margin-left: /*__M_INNER__*/2.5cm;
+  margin-right: /*__M_OUTER__*/1.5cm;
 }
 
 .pagedjs_footnote_area,
@@ -121,6 +136,70 @@ const BOOK_CSS = `
   padding-top: 5pt;
 }
 `;
+
+const PAGE_SIZES = {
+  a5: { w: 148, h: 210, label: "A5" },
+  b5: { w: 176, h: 250, label: "B5" },
+  a4: { w: 210, h: 297, label: "A4" },
+};
+
+function buildBookCss(pg) {
+  return BOOK_CSS
+    .split("/*__PAGE_SIZE__*/148mm 210mm").join(pg.wmm + "mm " + pg.hmm + "mm")
+    .split("/*__M_TOP__*/2cm").join(pg.mTop + "cm")
+    .split("/*__M_BOTTOM__*/2cm").join(pg.mBottom + "cm")
+    .split("/*__M_INNER__*/2.5cm").join(pg.mInner + "cm")
+    .split("/*__M_OUTER__*/1.5cm").join(pg.mOuter + "cm");
+}
+
+function numVal(id, min, max, fallback) {
+  const v = parseFloat(document.getElementById(id).value);
+  if (!isFinite(v)) return fallback;
+  return Math.min(max, Math.max(min, v));
+}
+
+function readPageSettings() {
+  const paper = document.getElementById("opt-paper").value;
+  let w, h, label;
+  if (paper === "custom") {
+    w = numVal("opt-paper-w", 5, 60, 14.8) * 10;
+    h = numVal("opt-paper-h", 5, 60, 21) * 10;
+    label = "مخصَّص";
+  } else {
+    const s = PAGE_SIZES[paper] || PAGE_SIZES.a5;
+    w = s.w; h = s.h; label = s.label;
+  }
+  return {
+    wmm: w,
+    hmm: h,
+    label: label,
+    mTop: numVal("opt-m-top", 0, 5, 2),
+    mBottom: numVal("opt-m-bottom", 0, 5, 2),
+    mInner: numVal("opt-m-inner", 0, 5, 2.5),
+    mOuter: numVal("opt-m-outer", 0, 5, 1.5),
+  };
+}
+
+function updatePaperInfo() {
+  const el = document.getElementById("paper-info");
+  if (!el) return;
+  const pg = readPageSettings();
+  el.textContent =
+    "الورق: " + pg.label + " ‏(" + (pg.wmm / 10) + " × " + (pg.hmm / 10) + " سم)" +
+    " — الهوامش: داخلي " + pg.mInner + "، خارجي " + pg.mOuter +
+    "، أعلى " + pg.mTop + "، أسفل " + pg.mBottom + " سم";
+}
+
+let printSizeEl = null;
+
+function setPrintSize(wmm, hmm) {
+  if (!printSizeEl) {
+    printSizeEl = document.createElement("style");
+    document.head.appendChild(printSizeEl);
+  }
+  printSizeEl.textContent =
+    "@media print { @page { size: " + wmm + "mm " + hmm + "mm; margin: 0; } }";
+}
 
 let lastItems = null;
 let lastStore = null;
@@ -421,12 +500,16 @@ async function renderBook() {
   status.className = "no-print";
   status.innerHTML = '<span class="spinner"></span>جارٍ تجهيز صفحات الكتاب…';
 
+  const pg = readPageSettings();
+
   document.documentElement.style.setProperty("--base", document.getElementById("opt-size").value);
   document.documentElement.style.setProperty("--lh", document.getElementById("opt-lead").value);
   document.title = lastFileBase || "كتاب";
 
   pages.classList.remove("rendered");
   pages.style.setProperty("--zoom", document.getElementById("opt-zoom").value);
+  pages.style.setProperty("--page-h", pg.hmm + "mm");
+  setPrintSize(pg.wmm, pg.hmm);
   resetPagedState();
 
   try {
@@ -440,7 +523,7 @@ async function renderBook() {
   const tpl = document.createElement("template");
   tpl.innerHTML = buildBookHtml(lastItems, lastStore);
 
-  const flow = await window.PagedPolyfill.preview(tpl.content, [{ "book.css": BOOK_CSS }], pages);
+  const flow = await window.PagedPolyfill.preview(tpl.content, [{ "book.css": buildBookCss(pg) }], pages);
 
   pagedHookCounts = pagedHookLists().map((a) => a.length);
   pages.classList.add("rendered");
@@ -531,6 +614,19 @@ function init() {
       if (lastItems) renderBook();
     });
   }
+  document.getElementById("opt-paper").addEventListener("change", () => {
+    document.getElementById("paper-custom").hidden =
+      document.getElementById("opt-paper").value !== "custom";
+    updatePaperInfo();
+    if (lastItems) renderBook();
+  });
+  for (const id of ["opt-paper-w", "opt-paper-h", "opt-m-inner", "opt-m-outer", "opt-m-top", "opt-m-bottom"]) {
+    document.getElementById(id).addEventListener("change", () => {
+      updatePaperInfo();
+      if (lastItems) renderBook();
+    });
+  }
+  updatePaperInfo();
   document.getElementById("opt-zoom").addEventListener("change", (e) => {
     document.getElementById("pages").style.setProperty("--zoom", e.target.value);
   });

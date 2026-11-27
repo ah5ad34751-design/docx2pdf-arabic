@@ -142,7 +142,54 @@ button {
 #pages.rendered .pagedjs_page {
   transform: scale(var(--zoom, .7));
   transform-origin: top center;
-  margin-bottom: calc((var(--zoom, .7) - 1) * 297mm);
+  margin-bottom: calc((var(--zoom, .7) - 1) * var(--page-h, 210mm));
+}
+
+.page-settings {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 18px 0 0;
+  padding: 10px 14px 12px;
+}
+.page-settings legend {
+  font-weight: bold;
+  font-size: 15.5px;
+  color: var(--accent-dark);
+  padding: 0 8px;
+}
+.page-settings .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  justify-content: center;
+  margin: 6px 0;
+}
+.page-settings label {
+  font-size: 13.5px;
+  font-weight: bold;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.page-settings input, .page-settings select {
+  font-family: "Amiri", serif;
+  font-size: 14.5px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  width: 140px;
+  max-width: 100%;
+}
+#paper-custom { display: flex; gap: 12px; align-items: flex-end; }
+.page-settings .hint {
+  font-size: 13.5px;
+  color: #7a6f5c;
+  margin: 8px 0 0;
+  text-align: center;
+  line-height: 1.8;
 }
 
 details.help { font-size: 14.5px; line-height: 1.9; }
@@ -214,6 +261,44 @@ details.help code {
         </select>
       </label>
     </div>
+
+    <fieldset class="page-settings">
+      <legend>إعدادات الصفحة</legend>
+      <div class="row">
+        <label>قياس الورق
+          <select id="opt-paper">
+            <option value="a5" selected>A5 ‏(14.8 × 21 سم)</option>
+            <option value="b5">B5 ‏(17.6 × 25 سم)</option>
+            <option value="a4">A4 ‏(21 × 29.7 سم)</option>
+            <option value="custom">مخصَّص…</option>
+          </select>
+        </label>
+        <span id="paper-custom" hidden>
+          <label>العرض (سم)
+            <input type="number" id="opt-paper-w" value="14.8" min="5" max="60" step="0.1">
+          </label>
+          <label>الارتفاع (سم)
+            <input type="number" id="opt-paper-h" value="21" min="5" max="60" step="0.1">
+          </label>
+        </span>
+      </div>
+      <div class="row">
+        <label>هامش التجليد (الداخلي)
+          <input type="number" id="opt-m-inner" value="2.5" min="0" max="5" step="0.1">
+        </label>
+        <label>الهامش الخارجي
+          <input type="number" id="opt-m-outer" value="1.5" min="0" max="5" step="0.1">
+        </label>
+        <label>الهامش الأعلى
+          <input type="number" id="opt-m-top" value="2" min="0" max="5" step="0.1">
+        </label>
+        <label>الهامش الأسفل
+          <input type="number" id="opt-m-bottom" value="2" min="0" max="5" step="0.1">
+        </label>
+      </div>
+      <p class="hint" id="paper-info"></p>
+      <p class="hint">هامش التجليد (الداخلي) هو الحافة التي تُخاط فيها الصفحات، ويتبدَّل تلقائيًا بين الصفحات الفردية والزوجية. تعرض المعاينة الصفحة بالقياس الحقيقي عندما يكون التكبير 100٪.</p>
+    </fieldset>
   </section>
 
   <p id="status" class="no-print"></p>
@@ -228,7 +313,7 @@ details.help code {
 
   <details class="help card no-print">
     <summary>تعليمات ومعلومات</summary>
-    <p><strong>الحفظ بصيغة PDF:</strong> اضغط «حفظ PDF / طباعة»، ثم في نافذة الطباعة اختر الوجهة «حفظ بصيغة PDF»، وورق A4، والهوامش «بلا»، وأوقف رؤوس وتذييلات المتصفح، وفعّل «الرسومات في الخلفية».</p>
+    <p><strong>الحفظ بصيغة PDF:</strong> اضغط «حفظ PDF / طباعة»، ثم في نافذة الطباعة اختر الوجهة «حفظ بصيغة PDF»، والورق المطابق لقياس كتابك من إعدادات الصفحة (يقترحه المتصفح تلقائيًا)، والهوامش «بلا»، وأوقف رؤوس وتذييلات المتصفح، وفعّل «الرسومات في الخلفية».</p>
     <p><strong>الخط والتصميم:</strong> يُطبع الكتاب بخط أميري كامل الحركات، مع عناوين رئيسية وفرعية مميزة، وترقيم صفحات بالأرقام العربية-الهندية.</p>
     <p><strong>الحواشي:</strong> إن كانت الحواشي حقيقية في الوورد (مراجع ← إدراج حاشية سفلية) فستُنقل تلقائيًا أسفل كل صفحة. وإن كتبتَها داخل المتن على الصيغة <code>(1: نص الحاشية)</code> — أي رقم ثم نقطتان ثم النص بين قوسين — فستُستخرج من الكلام وتوضع أسفل الصفحة ويبقى مكانها رقمًا صغيرًا.</p>
     <p><strong>الخصوصية:</strong> الملف يُعالج بالكامل داخل متصفحك ولا يُرسل إلى أي خادم.</p>

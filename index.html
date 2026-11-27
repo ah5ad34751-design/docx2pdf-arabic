@@ -192,6 +192,15 @@ button {
   max-width: 100%;
 }
 #paper-custom { display: flex; gap: 12px; align-items: flex-end; }
+.page-settings label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-weight: normal;
+  font-size: 14px;
+}
+.page-settings label.check input { width: 16px; height: 16px; accent-color: var(--accent); }
+.page-settings input[type="text"] { width: 180px; }
 .page-settings .hint {
   font-size: 13.5px;
   color: #7a6f5c;
@@ -308,6 +317,27 @@ details.help code {
       </div>
       <p class="hint" id="paper-info"></p>
       <p class="hint">هامش التجليد (الداخلي) هو الحافة التي تُخاط فيها الصفحات، ويتبدَّل تلقائيًا بين الصفحات الفردية والزوجية. تعرض المعاينة الصفحة بالقياس الحقيقي عندما يكون التكبير 100٪.</p>
+    </fieldset>
+
+    <fieldset class="page-settings" id="front-settings">
+      <legend>الغلاف والفهرس ورأس الصفحة</legend>
+      <div class="row checks">
+        <label class="check"><input type="checkbox" id="opt-cover" checked> صفحة غلاف</label>
+        <label class="check"><input type="checkbox" id="opt-titlepage"> صفحة عنوان داخلية</label>
+        <label class="check"><input type="checkbox" id="opt-toc" checked> فهرس المحتويات</label>
+      </div>
+      <div class="row">
+        <label>اسم المؤلف
+          <input type="text" id="opt-author" placeholder="اختياري">
+        </label>
+        <label>دار النشر
+          <input type="text" id="opt-publisher" placeholder="اختياري">
+        </label>
+        <label>السنة
+          <input type="text" id="opt-year" placeholder="اختياري">
+        </label>
+      </div>
+      <p class="hint">الغلاف وصفحة العنوان والفهرس بلا ترقيم، ويبدأ ترقيم الصفحات من أول صفحة المتن. اسم الكتاب يظهر أعلى الصفحات اليمنى واسم الباب أعلى اليسرى بخط صغير، ويُخفى في الغلاف والفهرس وأول صفحة من كل باب.</p>
     </fieldset>
   </section>
 

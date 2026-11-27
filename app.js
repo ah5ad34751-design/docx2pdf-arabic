@@ -13,6 +13,7 @@ const BOOK_CSS = `
   direction: rtl;
   font-size: var(--base);
   color: #111;
+  counter-reset: page 1;
 }
 
 .book .title {
@@ -132,6 +133,13 @@ const BOOK_CSS = `
   margin-bottom: /*__M_BOTTOM__*/2cm;
   margin-right: /*__M_INNER__*/2.5cm;
   margin-left: /*__M_OUTER__*/1.5cm;
+  @top-center {
+    font-family: "Amiri", serif;
+    font-size: 9pt;
+    color: #333;
+    direction: rtl;
+    border-bottom: 0.5pt solid #b9b2a4;
+  }
 }
 
 @page :left {
@@ -139,6 +147,102 @@ const BOOK_CSS = `
   margin-bottom: /*__M_BOTTOM__*/2cm;
   margin-left: /*__M_INNER__*/2.5cm;
   margin-right: /*__M_OUTER__*/1.5cm;
+  @top-center {
+    font-family: "Amiri", serif;
+    font-size: 9pt;
+    color: #333;
+    direction: rtl;
+    border-bottom: 0.5pt solid #b9b2a4;
+  }
+}
+
+@page frontpage {
+  @top-center {
+    content: none;
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+  @bottom-center {
+    content: none;
+  }
+}
+
+.cover, .titlepage, .toc {
+  page: frontpage;
+  break-after: page;
+  font-family: "Amiri", serif;
+  direction: rtl;
+  font-size: var(--base);
+  color: #111;
+}
+
+.cover, .titlepage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  height: /*__COVER_H__*/168mm;
+}
+
+.cover-title {
+  font-size: 2.1em;
+  font-weight: bold;
+  line-height: 1.7;
+}
+
+.cover-subtitle {
+  font-size: 1.25em;
+  line-height: 1.9;
+  margin-top: 6pt;
+}
+
+.cover-meta {
+  margin-top: 34pt;
+  font-size: 1.05em;
+  line-height: 2.1;
+}
+
+.titlepage .cover-title { font-size: 1.6em; }
+.titlepage .cover-subtitle { font-size: 1.05em; }
+.titlepage .cover-meta { margin-top: 22pt; font-size: 0.95em; }
+
+.toc .toc-title {
+  font-size: 1.5em;
+  font-weight: bold;
+  text-align: center;
+  line-height: 1.8;
+  margin: 0 0 14pt;
+}
+
+.toc-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6pt;
+  line-height: 2.05;
+  break-inside: avoid;
+}
+
+.toc-row.lv1 {
+  font-weight: bold;
+  margin-top: 7pt;
+}
+
+.toc-row.lv2 {
+  padding-inline-start: 18pt;
+}
+
+.toc-row .d {
+  flex: 1;
+  min-width: 14pt;
+  border-bottom: 1pt dotted #777;
+  align-self: flex-end;
+  margin-bottom: 5pt;
+}
+
+.toc-row .n {
+  min-width: 3em;
+  text-align: left;
 }
 
 .pagedjs_footnote_area,
@@ -161,8 +265,10 @@ const PAGE_SIZES = {
 };
 
 function buildBookCss(pg) {
+  const coverH = Math.max(30, pg.hmm - (pg.mTop + pg.mBottom) * 10 - 2);
   return BOOK_CSS
     .split("/*__PAGE_SIZE__*/148mm 210mm").join(pg.wmm + "mm " + pg.hmm + "mm")
+    .split("/*__COVER_H__*/168mm").join(coverH + "mm")
     .split("/*__M_TOP__*/2cm").join(pg.mTop + "cm")
     .split("/*__M_BOTTOM__*/2cm").join(pg.mBottom + "cm")
     .split("/*__M_INNER__*/2.5cm").join(pg.mInner + "cm")
@@ -213,6 +319,141 @@ function optChecked(id) {
   if (typeof document === "undefined" || !document.getElementById) return false;
   const el = document.getElementById(id);
   return !!(el && el.checked);
+}
+
+function fieldVal(id) {
+  if (typeof document === "undefined" || !document.getElementById) return "";
+  const el = document.getElementById(id);
+  return el ? (el.value || "").trim() : "";
+}
+
+function readFront() {
+  return {
+    cover: optChecked("opt-cover"),
+    titlepage: optChecked("opt-titlepage"),
+    toc: optChecked("opt-toc"),
+    author: fieldVal("opt-author"),
+    publisher: fieldVal("opt-publisher"),
+    year: fieldVal("opt-year"),
+  };
+}
+
+function frontText(t) {
+  return escapeHtml(String(t).split(MARK).join(" ").replace(/\s+/g, " ").trim());
+}
+
+function hasTocEntries(items) {
+  return items.some((it) => it.kind === "h1" || it.kind === "h2");
+}
+
+function buildFrontHtml(items, front, tocNums) {
+  const titleItem = items.find((it) => it.kind === "title");
+  const subs = items.filter((it) => it.kind === "subtitle");
+  const bookTitle = titleItem ? titleItem.text : "";
+  const titleHtml = bookTitle ? '<div class="cover-title">' + frontText(bookTitle) + "</div>" : "";
+  const subHtml = subs
+    .map((s) => '<div class="cover-subtitle">' + frontText(s.text) + "</div>")
+    .join("");
+  const meta = [];
+  if (front.author) meta.push(escapeHtml(front.author));
+  if (front.publisher) meta.push(escapeHtml(front.publisher));
+  if (front.year) meta.push(escapeHtml(front.year));
+  const metaHtml = meta.length
+    ? '<div class="cover-meta">' + meta.map((m) => "<div>" + m + "</div>").join("") + "</div>"
+    : "";
+
+  let html = "";
+  if (front.cover) {
+    html += '<section class="cover">' + titleHtml + subHtml + metaHtml + "</section>";
+  }
+  if (front.titlepage) {
+    html += '<section class="titlepage">' + titleHtml + subHtml + metaHtml + "</section>";
+  }
+  if (front.toc && hasTocEntries(items)) {
+    const rows = [];
+    let k = 0;
+    for (const it of items) {
+      if (it.kind !== "h1" && it.kind !== "h2") continue;
+      const num = tocNums && tocNums[k] !== undefined ? arNum(tocNums[k]) : "";
+      rows.push(
+        '<div class="toc-row ' + (it.kind === "h1" ? "lv1" : "lv2") + '">' +
+          '<span class="t">' + frontText(it.text) + "</span>" +
+          '<span class="d"></span>' +
+          '<span class="n">' + num + "</span>" +
+        "</div>"
+      );
+      k++;
+    }
+    html += '<section class="toc"><div class="toc-title">فهرس المحتويات</div>' + rows.join("\n") + "</section>";
+  }
+  return html;
+}
+
+function ensureDocCss() {
+  if (typeof document === "undefined" || document.getElementById("paged-doc-css")) return;
+  const st = document.createElement("style");
+  st.id = "paged-doc-css";
+  st.textContent = [
+    "#pages .pagedjs_page .pagedjs_margin-top-center { grid-column: 1 / -1; align-items: flex-end; padding-bottom: 6pt; }",
+    "#pages .pagedjs_page.pagedjs_frontpage_page .pagedjs_margin-top-center,",
+    "#pages .pagedjs_page.pagedjs_frontpage_page .pagedjs_margin-bottom-center { display: none !important; }",
+    "#pages .pagedjs_page.chapter-first .pagedjs_margin-top-center { display: none !important; }",
+    "#pages .pagedjs_page.empty-head .pagedjs_margin-top-center { display: none !important; }",
+  ].join("\n");
+  document.head.appendChild(st);
+}
+
+function tagPages(pages, bookTitle) {
+  const pageEls = Array.from(pages.querySelectorAll(".pagedjs_page"));
+  const h1s = [];
+  for (const h of pages.querySelectorAll(".book .h1")) {
+    if (h.hasAttribute("data-split-from")) continue;
+    const pe = h.closest(".pagedjs_page");
+    if (!pe) continue;
+    const book = h.closest(".book");
+    const first = book && book.children[0];
+    h1s.push({ text: h.textContent, pageIdx: pageEls.indexOf(pe), isTop: first === h });
+  }
+  let current = "";
+  let ptr = 0;
+  for (let i = 0; i < pageEls.length; i++) {
+    const pg = pageEls[i];
+    const book = pg.querySelector(".book");
+    if (book && book.querySelector(".h1:not([data-split-from])")) {
+      pg.classList.add("chapter-first");
+    }
+    while (ptr < h1s.length && (h1s[ptr].pageIdx < i || (h1s[ptr].pageIdx === i && h1s[ptr].isTop))) {
+      current = h1s[ptr].text;
+      ptr++;
+    }
+    if (!book || pg.classList.contains("pagedjs_frontpage_page")) continue;
+    const mc = pg.querySelector(".pagedjs_margin-top-center");
+    if (!mc) continue;
+    const isLeft = pg.classList.contains("pagedjs_left_page");
+    const text = isLeft ? (bookTitle || "") : current;
+    const content = mc.querySelector(".pagedjs_margin-content");
+    if (content) content.textContent = text;
+    if (text) pg.classList.remove("empty-head");
+    else pg.classList.add("empty-head");
+  }
+}
+
+function computeTocNums(pages) {
+  const pageEls = Array.from(pages.querySelectorAll(".pagedjs_page"));
+  let bodyStart = -1;
+  for (let i = 0; i < pageEls.length; i++) {
+    if (pageEls[i].querySelector(".book")) { bodyStart = i; break; }
+  }
+  if (bodyStart < 0) return null;
+  const nums = [];
+  for (const h of pages.querySelectorAll(".book .h1, .book .h2")) {
+    if (h.hasAttribute("data-split-from")) continue;
+    const pe = h.closest(".pagedjs_page");
+    const idx = pe ? pageEls.indexOf(pe) : -1;
+    if (idx < bodyStart) continue;
+    nums.push(idx - bodyStart + 1);
+  }
+  return nums;
 }
 
 function lineBoxes(el, endX) {
@@ -624,11 +865,14 @@ const KIND_CLASS = {
   li: "li",
 };
 
-function buildBookHtml(items, store) {
+function buildBookHtml(items, store, opts) {
+  opts = opts || {};
   const newPage = optChecked("opt-chapter-page");
   const hindi = optChecked("opt-hindi-digits");
+  const skipTitle = !!opts.skipTitle;
   const out = ['<div class="book' + (newPage ? " chapters-newpage" : "") + '" lang="ar">'];
   for (const it of items) {
+    if (skipTitle && (it.kind === "title" || it.kind === "subtitle")) continue;
     let body = injectFootnotes(it.text, it.ids, store);
     if (hindi) body = body.replace(/[0-9]/g, (d) => AR_DIGITS[+d]);
     out.push(
@@ -657,19 +901,26 @@ function pagedHookLists() {
   return lists;
 }
 
-function resetPagedState() {
+function resetPagedState(counts) {
   const p = window.PagedPolyfill;
   if (!p) return;
-  if (pagedHookCounts) {
+  const c = counts || pagedHookCounts;
+  if (c) {
     pagedHookLists().forEach((a, i) => {
-      if (i < pagedHookCounts.length && a.length > pagedHookCounts[i]) {
-        a.length = pagedHookCounts[i];
+      if (i < c.length && a.length > c[i]) {
+        a.length = c[i];
       }
     });
     if (p.polisher && typeof p.polisher.destroy === "function") {
       try { p.polisher.destroy(); } catch (e) { /* لا شيء لتنظيفه */ }
     }
   }
+}
+
+async function runPreview(html, pg, pages) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  return await window.PagedPolyfill.preview(tpl.content, [{ "book.css": buildBookCss(pg) }], pages);
 }
 
 let renderChain = Promise.resolve();
@@ -709,10 +960,31 @@ async function renderBook() {
     ]);
   } catch (e) { /* المعاينة تعمل حتى لو تأخر تحميل الخط */ }
 
-  const tpl = document.createElement("template");
-  tpl.innerHTML = buildBookHtml(lastItems, lastStore);
+  const front = readFront();
+  const skipTitle = front.cover || front.titlepage;
+  const bookHtml = buildBookHtml(lastItems, lastStore, { skipTitle });
+  const titleItem = lastItems.find((it) => it.kind === "title");
+  const bookTitle = titleItem ? titleItem.text.replace(/\s+/g, " ").trim() : "";
 
-  const flow = await window.PagedPolyfill.preview(tpl.content, [{ "book.css": buildBookCss(pg) }], pages);
+  const baseline = pagedHookLists().map((a) => a.length);
+  let flow = null;
+  const useToc = front.toc && hasTocEntries(lastItems);
+  const passes = useToc ? 3 : 1;
+  let nums = null;
+  for (let pass = 0; pass < passes; pass++) {
+    if (pass > 0) {
+      resetPagedState(baseline);
+      status.innerHTML = '<span class="spinner"></span>جارٍ ترقيم الفهرس…';
+    }
+    flow = await runPreview(buildFrontHtml(lastItems, front, nums) + bookHtml, pg, pages);
+    tagPages(pages, bookTitle);
+    if (!useToc) break;
+    const next = computeTocNums(pages);
+    if (!next) break;
+    const same = nums && next.length === nums.length && next.every((v, i) => v === nums[i]);
+    if (same) break;
+    nums = next;
+  }
 
   pagedHookCounts = pagedHookLists().map((a) => a.length);
   pages.classList.add("rendered");
@@ -799,7 +1071,13 @@ function init() {
     fileInput.value = "";
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
-  for (const id of ["opt-size", "opt-lead", "opt-chapter-page", "opt-hindi-digits"]) {
+  ensureDocCss();
+  for (const id of ["opt-size", "opt-lead", "opt-chapter-page", "opt-hindi-digits", "opt-cover", "opt-titlepage", "opt-toc"]) {
+    document.getElementById(id).addEventListener("change", () => {
+      if (lastItems) scheduleRender();
+    });
+  }
+  for (const id of ["opt-author", "opt-publisher", "opt-year"]) {
     document.getElementById(id).addEventListener("change", () => {
       if (lastItems) scheduleRender();
     });

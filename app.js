@@ -13,7 +13,6 @@ const BOOK_CSS = `
   direction: rtl;
   font-size: var(--base);
   color: #111;
-  counter-reset: page 1;
 }
 
 .book .title {
@@ -122,9 +121,9 @@ const BOOK_CSS = `
   margin-top: /*__M_TOP__*/2cm;
   margin-bottom: /*__M_BOTTOM__*/2cm;
   @bottom-center {
-    content: counter(page, arabic-indic);
     font-family: "Amiri", serif;
     font-size: 10pt;
+    color: #111;
   }
 }
 
@@ -405,6 +404,10 @@ function ensureDocCss() {
 
 function tagPages(pages, bookTitle) {
   const pageEls = Array.from(pages.querySelectorAll(".pagedjs_page"));
+  let bodyStart = -1;
+  for (let i = 0; i < pageEls.length; i++) {
+    if (pageEls[i].querySelector(".book")) { bodyStart = i; break; }
+  }
   const h1s = [];
   for (const h of pages.querySelectorAll(".book .h1")) {
     if (h.hasAttribute("data-split-from")) continue;
@@ -426,6 +429,8 @@ function tagPages(pages, bookTitle) {
       current = h1s[ptr].text;
       ptr++;
     }
+    const bc = pg.querySelector(".pagedjs_margin-bottom-center .pagedjs_margin-content");
+    if (bc) bc.textContent = bodyStart >= 0 && i >= bodyStart ? arNum(i - bodyStart + 1) : "";
     if (!book || pg.classList.contains("pagedjs_frontpage_page")) continue;
     const mc = pg.querySelector(".pagedjs_margin-top-center");
     if (!mc) continue;
